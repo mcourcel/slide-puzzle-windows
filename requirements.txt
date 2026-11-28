@@ -1,0 +1,4 @@
+wxPython>=4.2
+prismatoid>=0.14
+pygame>=2.6
+numpy>=1.26
