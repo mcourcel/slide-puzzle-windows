@@ -5,9 +5,11 @@ import os
 
 import prism
 
-# Prism looks for prism.dll in prism\_native next to the exe.
-speech_libs = [(os.path.join(os.path.dirname(prism.__file__), "_native", "prism.dll"),
-                os.path.join("prism", "_native"))]
+# Prism looks for prism.dll, and its Python glue _prism_cffi.pyd, in
+# prism\_native next to the exe. Without the .pyd, speech fails silently.
+native = os.path.join(os.path.dirname(prism.__file__), "_native")
+speech_libs = [(os.path.join(native, name), os.path.join("prism", "_native"))
+               for name in os.listdir(native) if name.endswith((".dll", ".pyd"))]
 
 a = Analysis(
     ["slide_puzzle.pyw"],
