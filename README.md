@@ -11,6 +11,20 @@ The easiest way: download `Slide-Puzzle-windows.zip` from the Releases page, unz
 It opens on a size list, already on the size you played last: arrow to a size and press
 Enter to start, or Escape to quit.
 
+## Updates
+
+Slide Puzzle looks for a newer version when it starts, and says nothing unless there is one.
+Then you can update now, skip that version, or be asked again next time. Updating downloads
+it, installs it and starts Slide Puzzle again; your settings and best scores are kept. If
+you're in the middle of a puzzle, it waits until you've solved it or started a new one.
+
+The Help menu (Alt+H) has "Check for updates", an item to turn off the check at the start,
+the keys in a window to read at your own pace, and "About Slide Puzzle", which says which
+version you have. The check asks GitHub for the newest version and sends nothing about you.
+
+Version 1.0 can't update itself: download version 1.1 from the Releases page, unzip it, and
+copy your `settings.json` from the old folder into the new one to keep your best scores.
+
 ## Keys
 
 - Arrow keys: move around the board. You hear the tile, plus a tick that is higher for

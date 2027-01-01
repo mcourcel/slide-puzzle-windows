@@ -11,6 +11,7 @@ import sys
 
 import wx
 
+import updater
 from puzzle_logic import SIZES, Game, Sounds, duration, plural, size_name, where
 
 try:
@@ -19,6 +20,12 @@ except Exception:
     prism = None
 
 APP_NAME = "Slide Puzzle"
+VERSION = "1.1.0"   # the release's tag on GitHub, without the v
+REPO = "mcourcel/slide-puzzle-windows"
+RELEASE_ZIP = "Slide-Puzzle-windows.zip"
+ABOUT_TEXT = """A sliding tile puzzle that talks through your screen reader.
+
+Made by Martin Courcelles, with Claude. Free to use and share, under the MIT license."""
 APP_DIR = os.path.dirname(sys.executable if getattr(sys, "frozen", False) else os.path.abspath(__file__))
 SETTINGS_FILE = os.path.join(APP_DIR, "settings.json")
 
@@ -40,7 +47,9 @@ Ctrl+3, Ctrl+4, Ctrl+5: new puzzle of that size.
 Ctrl+M: sounds on or off.
 Alt+F4: quit.
 
-The clock only runs while the puzzle window is active. The fewest moves for each size are remembered."""
+The clock only runs while the puzzle window is active. The fewest moves for each size are remembered.
+
+The Help menu, Alt+H, has these keys to read at your own pace, Check for updates, and About, which says which version you have."""
 
 
 class Speech:
@@ -189,6 +198,10 @@ class PuzzleFrame(wx.Frame):
         self.solved = False
         self.active = True
 
+        self.updates = updater.Updates(
+            self, APP_NAME, VERSION, REPO, RELEASE_ZIP, ABOUT_TEXT, self.say, self.settings.get, self.put_setting,
+            os.path.join(os.environ.get("LOCALAPPDATA") or APP_DIR, "Slide Puzzle"),
+            occupied=lambda: self.game.moves > 0 and not self.solved)
         self._build_menu()
         self.board = BoardPanel(self, self)
         self.CreateStatusBar()
@@ -235,8 +248,17 @@ class PuzzleFrame(wx.Frame):
         helpm = wx.Menu()
         item = helpm.Append(wx.ID_HELP, "&Keys\tF1")
         self.Bind(wx.EVT_MENU, lambda e: self.say_help(), item)
-        item = helpm.Append(wx.ID_ABOUT, "&About")
-        self.Bind(wx.EVT_MENU, self.on_about, item)
+        item = helpm.Append(wx.ID_ANY, "&Read the keys in a window")
+        self.Bind(wx.EVT_MENU, self.on_read_keys, item)
+        helpm.AppendSeparator()
+        item = helpm.Append(wx.ID_ANY, "Check for &updates")
+        self.Bind(wx.EVT_MENU, lambda e: self.updates.check(), item)
+        item = helpm.AppendCheckItem(wx.ID_ANY, "Check for updates when Slide Puzzle &starts")
+        item.Check(self.updates.at_start())
+        self.Bind(wx.EVT_MENU, lambda e: self.updates.toggle_at_start(), item)
+        helpm.AppendSeparator()
+        item = helpm.Append(wx.ID_ABOUT, "&About Slide Puzzle")
+        self.Bind(wx.EVT_MENU, lambda e: self.updates.about(), item)
         bar.Append(helpm, "&Help")
         self.SetMenuBar(bar)
 
@@ -367,9 +389,13 @@ class PuzzleFrame(wx.Frame):
         save_settings(self.settings)
         self.say("Sounds on" if on else "Sounds off")
 
-    def on_about(self, event):
-        wx.MessageBox("Slide Puzzle for Windows\n\nA sliding tile puzzle that speaks through your screen "
-                      "reader. Press F1 on the board for the keys.", "About Slide Puzzle", wx.OK, self)
+    def put_setting(self, key, value):
+        self.settings[key] = value
+        save_settings(self.settings)
+
+    def on_read_keys(self, event):
+        with updater.TextDialog(self, "Slide Puzzle keys", KEYS_HELP, [(wx.ID_CANCEL, "Close")]) as dialog:
+            dialog.ShowModal()
 
     def on_close(self, event):
         self.clock.Stop()
@@ -397,6 +423,8 @@ def choose_size(settings):
 
 
 def main():
+    if updater.finish_update(APP_NAME):
+        return
     app = wx.App()
     settings = load_settings()
     size = choose_size(settings)
@@ -404,6 +432,7 @@ def main():
         return
     frame = PuzzleFrame(settings, size)
     frame.Show()
+    frame.updates.started()
     app.MainLoop()
 
 
